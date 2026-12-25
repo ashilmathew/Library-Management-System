@@ -1,14 +1,32 @@
 <?php
-
 session_start();
-
-if(isset($_SESSION['uid']))
-{
+if (isset($_SESSION['uid'])) {
     header('location:dashboard.html');
+    exit;
+}
+if (isset($_POST['signup'])) {
+    header('location:signup.php');
+    exit;
+}
+
+$message = '';
+if (isset($_POST['login'])) {
+    include 'dbconf.php';
+    $username = trim($_POST['username'] ?? '');
+    $stmt = mysqli_prepare($con, 'SELECT `id`, `password` FROM `user` WHERE `username` = ?');
+    mysqli_stmt_bind_param($stmt, 's', $username);
+    mysqli_stmt_execute($stmt);
+    $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+    if ($user && password_verify($_POST['password'] ?? '', $user['password'])) {
+        session_regenerate_id(true);
+        $_SESSION['uid'] = $user['id'];
+        header('location:dashboard.html');
+        exit;
+    }
+    $message = 'Wrong username or password';
 }
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
 <title>Login</title>
@@ -29,7 +47,7 @@ if(isset($_SESSION['uid']))
     box-sizing: border-box;
 }
 body{
-    background-image: url(static-images/add-book.jpg);
+    background-image: url(add-book.jpg);
 	background-repeat: no-repeat;
 	background-size: 100% 100%;
 	background-attachment: fixed;
@@ -130,49 +148,6 @@ input[type=submit]:hover {
     </form>
 </body>
 </html>
-
-
-<?php
-
-include('dbconf.php');
-
-if(isset($_POST['login'])){
-    
-    $username = mysqli_real_escape_string($con,$_POST['username']);
-    $password = mysqli_real_escape_string($con,$_POST['password']);
-    
-    $qry = "SELECT * FROM `user` WHERE `username` = '{$username}' AND `password` = '{$password}'";
-    
-    $run = mysqli_query($con,$qry);
-    
-    $row = mysqli_num_rows($run);
-    
-    if($row>=1)
-    {
-        $data = mysqli_fetch_assoc($run);
-        $id = $data['id'];
-        
-        
-        
-        $_SESSION['uid']=$id;
-        
-        header('location:dashboard.html');
-        
-    }
-    else
-    {
-        ?>
-        <script>
-            alert('Username Or Password Dont match');
-            window.open('login.php','_self')
-</script>
-        <?php
-    }
-}
-if(isset($_POST['signup'])){
-	header('location:signup.php');
-}
-
-?>
-
-
+<?php if ($message !== '') { ?>
+<script>alert(<?php echo json_encode($message); ?>);</script>
+<?php } ?>

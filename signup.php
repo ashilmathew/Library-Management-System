@@ -1,3 +1,31 @@
+<?php
+if (isset($_POST['login'])) {
+    header('location:login.php');
+    exit;
+}
+
+$message = '';
+if (isset($_POST['submit'])) {
+    include 'dbconf.php';
+    $name = trim($_POST['name'] ?? '');
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    if ($name === '' || $username === '' || trim($password) === '') {
+        $message = 'Please fill in every field';
+    } else {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        try {
+            $stmt = mysqli_prepare($con, 'INSERT INTO `user` (`name`, `username`, `password`) VALUES (?, ?, ?)');
+            mysqli_stmt_bind_param($stmt, 'sss', $name, $username, $hash);
+            mysqli_stmt_execute($stmt);
+            $message = 'Signed up successfully. You can log in now.';
+        } catch (mysqli_sql_exception $e) {
+            $message = 'Could not sign up. That username may already be taken.';
+        }
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <title>Signup</title>
@@ -18,7 +46,7 @@
     box-sizing: border-box;
 }
 body{
-    background-image: url(static-images/add-book.jpg);
+    background-image: url(add-book.jpg);
 	background-repeat: no-repeat;
 	background-size: 100% 100%;
 	background-attachment: fixed;
@@ -121,63 +149,6 @@ input[type=submit]:hover {
     </form>
 </body>
 </html>
-
-
-
-<?php
-
-if(isset($_POST['submit'])){
-    $con = mysqli_connect('localhost','root','','lms');
-	$flag = 0;
-
-	if($con == false){
-		echo "Connection not successful";
-	}
-	if (empty($_POST['name']) || strlen(trim($_POST['name']))==0) {
-		$flag = 1;
-    	} 
-	else {  
-        $name = $_POST['name'];  
-    	}
-	if (empty($_POST['username']) || strlen(trim($_POST['username']))==0) {  
-        	$flag = 1;
-    	} 
-	else {  
-        $username = $_POST['username'];  
-    	}  
-	if (empty($_POST['password']) || strlen(trim($_POST['password']))==0) {  
-        	$flag = 1;
-    	} 
-	else {  
-        $password = $_POST['password'];  
-    	}
-	
-	if($flag == 0){
-    
-    		$qry = "INSERT INTO `user`(`name`, `username`, `password`) VALUES ('{$name}','{$username}','{$password}')";
-   
-    		$run = mysqli_query($con,$qry);
-		if($run == true){
-        ?>
-        <script>
-            alert('Successfully Signup');
-        </script>
-        <?php
-    }
-	}
-	else
-	{
-		?>
-        <script>
-            alert('Fields cannot be empty');
-        </script>
-        <?php
-	}
-  
-}
-if(isset($_POST['login'])){
-	header('location:login.php');
-}
-
-?>
-
+<?php if ($message !== '') { ?>
+<script>alert(<?php echo json_encode($message); ?>);</script>
+<?php } ?>

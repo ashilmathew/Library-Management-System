@@ -1,14 +1,13 @@
 <?php
-
 session_start();
-if(isset($_SESSION['uid']))
-{
-    echo "";
-}
-else{
+if (!isset($_SESSION['uid'])) {
     header('location:login.php');
+    exit;
 }
-  
+
+include 'dbconf.php';
+$result = mysqli_query($con, 'SELECT `isbn`, `title`, `author`, `edition`, `publication` FROM `books`');
+$books = mysqli_fetch_all($result, MYSQLI_ASSOC);
 ?>
 <html lang="en">
 	<title>ViewBooks</title>
@@ -19,7 +18,7 @@ else{
 			}
 
 			body {
-				background-image: url(static-images/add-book.jpg);
+				background-image: url(add-book.jpg);
 				background-repeat: no-repeat;
 				background-size: 100% 100%;
 				background-attachment: fixed;
@@ -121,22 +120,12 @@ else{
 	</head>
 	<body>
 	<div class="logout">
-		<button class="logout-button"> <a href="logout.php"><img src="static-images/logout.jpg" height ="30" width="30" /></a></button>
+		<button class="logout-button"> <a href="logout.php"><img src="logout.jpg" height ="30" width="30" /></a></button>
 	</div>
 	<div class="logo">
 		<h1 style="color:white;"><a href="dashboard.html">Library Management System</a></h1>
 	</div>
-<?php
-
-    include('dbconf.php');
-
-    $qry = "SELECT * FROM `books`";
-    
-    $run = mysqli_query($con,$qry);
-    
-    if(mysqli_num_rows($run)>0){
-        $data = mysqli_fetch_assoc($run);
-        ?>
+<?php if ($books) { ?>
 		<div class="container">
 			<table>
 				<thead>
@@ -149,29 +138,18 @@ else{
 					</tr>
 				</thead>
 				<tbody>
+<?php foreach ($books as $book) { ?>
 					<tr>
-						<td><?php echo $data['isbn'] ?></td>
-						<td><?php echo $data['title'] ?></td>
-						<td><?php echo $data['author'] ?></td>
-						<td><?php echo $data['edition'] ?></td>
-						<td><?php echo $data['publication'] ?></td>
+<?php foreach (['isbn', 'title', 'author', 'edition', 'publication'] as $field) { ?>
+						<td><?php echo htmlspecialchars($book[$field] ?? ''); ?></td>
+<?php } ?>
 					</tr>
+<?php } ?>
 				</tbody>
 			</table>
 		</div>
-	<?php
-        
-        
-        
-        
-    }
-    
-    else{
-        echo"<script>alert('No Books Found'); </script>";
-    }
-
-
-
-?>
+<?php } else { ?>
+		<script>alert('No books found');</script>
+<?php } ?>
 	</body>
 </html>

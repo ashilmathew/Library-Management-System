@@ -1,17 +1,32 @@
 <?php
-
 session_start();
-if(isset($_SESSION['uid']))
-{
-    echo "";
-}
-else{
+if (!isset($_SESSION['uid'])) {
     header('location:login.php');
+    exit;
 }
-  
+
+$message = '';
+if (isset($_POST['submit'])) {
+    include 'dbconf.php';
+    $values = [];
+    foreach (['isbn', 'title', 'author', 'edition', 'publication'] as $field) {
+        $values[] = trim($_POST[$field] ?? '');
+    }
+
+    if ($values[0] === '' || $values[1] === '') {
+        $message = 'ISBN and title are required';
+    } else {
+        try {
+            $stmt = mysqli_prepare($con, 'INSERT INTO `books` (`isbn`, `title`, `author`, `edition`, `publication`) VALUES (?, ?, ?, ?, ?)');
+            mysqli_stmt_bind_param($stmt, 'sssss', ...$values);
+            mysqli_stmt_execute($stmt);
+            $message = 'Book added successfully';
+        } catch (mysqli_sql_exception $e) {
+            $message = 'Error adding the book';
+        }
+    }
+}
 ?>
-
-
 <html>
 <title>AddBooks</title>
 <!-- CSS Style Starting-->
@@ -22,7 +37,7 @@ height: 100%;
 }
 
 body {
-background-image: url(static-images/add-book.jpg);
+background-image: url(add-book.jpg);
 background-repeat: no-repeat;
 background-size: 100% 100%;
 background-attachment: fixed;
@@ -116,7 +131,7 @@ button:hover {
 		<h1 style="color:white;"><a href="dashboard.html">Library Management System</a></h1>
 	</div>
 	<div class="logout">
-		<button class="logout-button"> <a href="logout.php"><img src="static-images/logout.jpg" height ="30" width="30" /></a></button>
+		<button class="logout-button"> <a href="logout.php"><img src="logout.jpg" height ="30" width="30" /></a></button>
 	</div>
 	<div class="input-form">
 		<h1 style="text-align:center;">Add Books</h1>
@@ -144,45 +159,6 @@ button:hover {
 <!-- Ending-->
 
 </html>
-
-<?php
-
-if(isset($_POST['submit'])){
-    $con = mysqli_connect('localhost','root','','lms');
-
-	if($con == false){
-		echo "Connection not successful";
-	}
-    $isbn = $_POST['isbn'];
-    $title = $_POST['title'];
-    $author = $_POST['author'];
-    $edition = $_POST['edition'];
-    $publication = $_POST['publication'];
-        
- 
-    
-    $qry = "INSERT INTO `books`(`isbn`, `title`, `author`, `edition`, `publication`) VALUES ('{$isbn}','{$title}','{$author}','{$edition}','{$publication}')";
-   
-    $run = mysqli_query($con,$qry);
-    
-    if($run == true){
-        ?>
-        <script>
-            alert('Data Inserted Successfully');
-        </script>
-        <?php
-    }
-	else
-	{
-		?>
-        <script>
-            alert('Error inserting data');
-        </script>
-        <?php
-	}
-    
-        
-}
-
-?>
-
+<?php if ($message !== '') { ?>
+<script>alert(<?php echo json_encode($message); ?>);</script>
+<?php } ?>
